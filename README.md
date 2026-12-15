@@ -18,9 +18,8 @@ HAN-Schnittstelle eines PPC LTE Smart Meter Gateways (z. B. SMGW-K-2A-111-30).
 ## Installation
 
 ```bash
-cd "HAN Schnittstelle"
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
@@ -31,10 +30,16 @@ python app.py
 ```
 
 Im Browser: [http://127.0.0.1:5055](http://127.0.0.1:5055)
-(Port per Umgebungsvariable `HAN_PORT` änderbar. **Nicht 5000** – das belegt macOS oft für AirPlay.)
 
-Die App lauscht nur auf localhost. Der Abruf geht von Ihrem Rechner direkt
-zum Gateway im LAN.
+Port per Umgebungsvariable `HAN_PORT` änderbar. **Nicht Port 5000** – den belegt macOS oft für AirPlay.
+
+Die App lauscht nur auf localhost. Der Abruf geht von diesem Rechner direkt zum Gateway im LAN.
+
+### CLI ohne Browser
+
+```bash
+python fetch_cli.py -u DEIN_HAN_USER
+```
 
 ### macOS: Errno 65 / „No route to host“
 
@@ -43,20 +48,7 @@ Prozess die Erlaubnis **Lokales Netzwerk**:
 
 1. Systemeinstellungen → Datenschutz & Sicherheit → **Lokales Netzwerk**
 2. **Terminal** (und ggf. Cursor / Python) aktivieren
-3. App **beenden** und neu starten – am zuverlässigsten aus der **Terminal.app**
-   (nicht nur aus dem Cursor-Terminal):
-
-```bash
-cd "/Users/admin/Library/Mobile Documents/com~apple~CloudDocs/Apps/HAN Schnittstelle"
-source .venv/bin/activate
-python app.py
-```
-
-Schnelltest ohne Browser:
-
-```bash
-python fetch_cli.py -u DEIN_HAN_USER
-```
+3. App beenden und aus der **Terminal.app** neu starten
 
 ## Nutzung
 
@@ -82,7 +74,12 @@ Abruf nicht – es erscheint nur ein Hinweis in der UI.
 | Datei | Rolle |
 |---|---|
 | `gateway.py` | Digest-Client, Session/Token, HTML-Parsing |
-| `app.py` | Flask-UI auf `127.0.0.1:5000` |
+| `app.py` | Flask-UI auf `127.0.0.1:5055` |
+| `fetch_cli.py` | Kommandozeilen-Abruf |
 | `mqtt_publisher.py` | optionaler MQTT-Publish |
 | `templates/` | HTML |
 | `static/style.css` | lokales Layout (keine Google Fonts) |
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).
