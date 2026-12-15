@@ -130,7 +130,7 @@ class PpcHanGateway:
         self._session.verify = False
         self._session.headers.update(
             {
-                "User-Agent": "HAN-Schnittstelle/1.0",
+                "User-Agent": "Nicos-HAN-Schnittstellen-Ausleser/1.0",
                 "Accept": "text/html,application/xhtml+xml",
             }
         )

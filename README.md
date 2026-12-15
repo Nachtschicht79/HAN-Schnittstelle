@@ -1,4 +1,4 @@
-# HAN Schnittstelle – PPC Smart Meter Gateway
+# Nicos HAN-Schnittstellen-Ausleser
 
 Lokale Python-/Flask-Anwendung zum Abruf von Messwerten über die
 HAN-Schnittstelle eines PPC LTE Smart Meter Gateways (z. B. SMGW-K-2A-111-30).

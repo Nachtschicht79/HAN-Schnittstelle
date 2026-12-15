@@ -140,7 +140,7 @@ def _read_form() -> dict:
 if __name__ == "__main__":
     # Port 5055: macOS AirPlay/Control Center belegt oft 5000.
     port = int(os.environ.get("HAN_PORT", "5055"))
-    print(f"HAN Schnittstelle: http://127.0.0.1:{port}")
+    print(f"Nicos HAN-Schnittstellen-Ausleser: http://127.0.0.1:{port}")
     print(
         "Hinweis: Bei Errno 65 unter macOS „Lokales Netzwerk“ für "
         "Terminal/Cursor/Python erlauben und aus Terminal.app starten."

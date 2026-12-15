@@ -24,7 +24,7 @@ def publish_readings(
     port: int = 1883,
     username: Optional[str] = None,
     password: Optional[str] = None,
-    client_id: str = "han-schnittstelle",
+    client_id: str = "nicos-han-ausleser",
 ) -> None:
     """Sendet Messwerte als JSON an einen MQTT-Broker.
 
