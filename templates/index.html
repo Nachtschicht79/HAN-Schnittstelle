@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}HAN Schnittstelle – Messwerte{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h1>Gateway abrufen</h1>
+  <p class="lead">
+    Zugangsdaten bleiben auf diesem Rechner. Es werden keine Daten an Dritte gesendet.
+  </p>
+
+  <form method="post" action="{{ url_for('index') }}" class="form-grid" autocomplete="off">
+    <fieldset>
+      <legend>HAN-Zugang</legend>
+
+      <label for="gateway_url">Gateway-URL</label>
+      <input id="gateway_url" name="gateway_url" type="url"
+             value="{{ form.gateway_url }}"
+             placeholder="https://192.168.1.200" required>
+
+      <label for="username">Benutzername</label>
+      <input id="username" name="username" type="text"
+             value="{{ form.username }}" required>
+
+      <label for="password">Passwort</label>
+      <input id="password" name="password" type="password"
+             value=""
+             placeholder="{% if form.remember %}gespeichert – leer lassen zum Behalten{% else %}HAN-Passwort{% endif %}"
+             {% if not form.remember %}required{% endif %}>
+
+      <label class="check">
+        <input type="checkbox" name="remember" {% if form.remember %}checked{% endif %}>
+        Zugangsdaten für erneute Abrufe in der Browser-Session merken
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>MQTT (optional)</legend>
+
+      <label for="mqtt_broker">Broker-Host</label>
+      <input id="mqtt_broker" name="mqtt_broker" type="text"
+             value="{{ form.mqtt_broker }}"
+             placeholder="z. B. 127.0.0.1 – leer = kein MQTT">
+
+      <label for="mqtt_port">Port</label>
+      <input id="mqtt_port" name="mqtt_port" type="number"
+             value="{{ form.mqtt_port }}" min="1" max="65535">
+
+      <label for="mqtt_topic">Topic</label>
+      <input id="mqtt_topic" name="mqtt_topic" type="text"
+             value="{{ form.mqtt_topic }}" placeholder="smgw/han">
+
+      <label for="mqtt_user">MQTT-Benutzer</label>
+      <input id="mqtt_user" name="mqtt_user" type="text"
+             value="{{ form.mqtt_user }}">
+
+      <label for="mqtt_password">MQTT-Passwort</label>
+      <input id="mqtt_password" name="mqtt_password" type="password" value="">
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="btn-primary">Messwerte abrufen</button>
+    </div>
+  </form>
+
+  {% if form.remember or form.username %}
+  <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+    <button type="submit" class="btn-ghost">Gespeicherte Daten löschen</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if mqtt_warning %}
+<section class="panel warn">
+  <h2>MQTT-Hinweis</h2>
+  <p>{{ mqtt_warning }}</p>
+</section>
+{% endif %}
+
+{% if readings %}
+<section class="panel results">
+  <h2>Aktuelle Messwerte</h2>
+  <p class="hint">Nicht zu häufig abrufen – das Gateway verträgt ca. 15‑Minuten-Intervalle besser.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Zeitstempel</th>
+          <th>Zählerstand</th>
+          <th>Einheit</th>
+          <th>OBIS</th>
+          <th>Name</th>
+          <th>Gültig</th>
+          <th>Zähler</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in readings %}
+        <tr>
+          <td>{{ r.timestamp }}</td>
+          <td class="value">{{ r.value }}</td>
+          <td>{{ r.unit }}</td>
+          <td>{{ r.obis }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.is_valid }}</td>
+          <td>{{ r.meter_name }} <span class="muted">({{ r.meter_id }})</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
