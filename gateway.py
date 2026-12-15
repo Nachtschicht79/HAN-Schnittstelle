@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import ipaddress
-import re
 import socket
 import ssl
-import subprocess
 import time
 from dataclasses import dataclass
 from typing import Optional
@@ -51,70 +48,16 @@ class MeterReading:
 
 
 class HanHttpAdapter(HTTPAdapter):
-    """Bindet an lokale IP und nutzt TLS ohne Client-Zertifikat."""
-
-    def __init__(self, source_address: Optional[str] = None, **kwargs) -> None:
-        self._source_address = source_address
-        super().__init__(**kwargs)
+    """TLS ohne Client-Zertifikat (SMGW fordert oft optional eines an)."""
 
     def init_poolmanager(self, connections, maxsize, block=False, **kwargs):
         ctx = create_urllib3_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
-        # SMGW fordert oft optional ein Client-Zertifikat an – keines senden.
-        if hasattr(ctx, "set_client_cert"):
-            pass
         kwargs["ssl_context"] = ctx
-        if self._source_address:
-            kwargs["source_address"] = (self._source_address, 0)
         return super().init_poolmanager(
             connections, maxsize, block=block, **kwargs
         )
-
-
-# Rückwärtskompatibler Alias
-SourceAddressAdapter = HanHttpAdapter
-
-
-def guess_source_address(base_url: str) -> Optional[str]:
-    """Lokale IPv4 im gleichen Subnetz wie das Gateway (z. B. USB-LAN)."""
-    host = urlparse(base_url).hostname
-    if not host:
-        return None
-    try:
-        target = ipaddress.ip_address(socket.gethostbyname(host))
-    except (OSError, ValueError):
-        return None
-    if not isinstance(target, ipaddress.IPv4Address):
-        return None
-
-    try:
-        text = subprocess.check_output(
-            ["ifconfig"], text=True, stderr=subprocess.DEVNULL
-        )
-    except (OSError, subprocess.CalledProcessError):
-        return None
-
-    candidates: list[str] = []
-    for match in re.finditer(
-        r"inet (\d+\.\d+\.\d+\.\d+).*?netmask (0x[0-9a-fA-F]+|\d+\.\d+\.\d+\.\d+)",
-        text,
-    ):
-        ip_s, mask_raw = match.group(1), match.group(2)
-        if ip_s.startswith("127."):
-            continue
-        if mask_raw.startswith("0x"):
-            mask_s = str(ipaddress.IPv4Address(int(mask_raw, 16)))
-        else:
-            mask_s = mask_raw
-        try:
-            network = ipaddress.IPv4Network(f"{ip_s}/{mask_s}", strict=False)
-        except ValueError:
-            continue
-        if target in network:
-            candidates.append(ip_s)
-
-    return candidates[0] if candidates else None
 
 
 def _is_transient_connect_error(exc: BaseException) -> bool:
@@ -148,7 +91,7 @@ def _connection_error_message(url: str, exc: BaseException) -> str:
     return f"Verbindung zu {url} fehlgeschlagen: {exc}"
 
 
-def wake_gateway(host: str, port: int = 443, source_address: Optional[str] = None) -> None:
+def wake_gateway(host: str, port: int = 443) -> None:
     """Kurzer TCP-Versuch, damit ARP/Link zum SMGW aufgebaut wird."""
     try:
         addr = socket.gethostbyname(host)
@@ -157,8 +100,6 @@ def wake_gateway(host: str, port: int = 443, source_address: Optional[str] = Non
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         sock.settimeout(3)
-        if source_address:
-            sock.bind((source_address, 0))
         sock.connect((addr, port))
     except OSError:
         # Erwartbar, wenn der Dienst noch nicht antwortet – ARP kann trotzdem kommen.
@@ -176,7 +117,6 @@ class PpcHanGateway:
         password: str,
         base_url: str = DEFAULT_BASE_URL,
         timeout: tuple[float, float] | float = DEFAULT_TIMEOUT,
-        source_address: Optional[str] = None,
     ) -> None:
         if not username or not password:
             raise GatewayError("Benutzername und Passwort sind erforderlich.")
@@ -194,10 +134,7 @@ class PpcHanGateway:
                 "Accept": "text/html,application/xhtml+xml",
             }
         )
-
-        bind_ip = source_address or guess_source_address(self.base_url)
-        self.source_address = bind_ip
-        adapter = HanHttpAdapter(bind_ip)
+        adapter = HanHttpAdapter()
         self._session.mount("https://", adapter)
         self._session.mount("http://", adapter)
 
@@ -216,7 +153,7 @@ class PpcHanGateway:
         host = urlparse(self.service_url).hostname or "192.168.1.200"
         last_exc: Optional[BaseException] = None
         for attempt in range(1, CONNECT_RETRIES + 1):
-            wake_gateway(host, 443, self.source_address)
+            wake_gateway(host, 443)
             try:
                 return self._session.request(
                     method, self.service_url, timeout=self.timeout, **kwargs

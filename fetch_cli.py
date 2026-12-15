@@ -7,7 +7,7 @@ import argparse
 import getpass
 import sys
 
-from gateway import DEFAULT_BASE_URL, GatewayError, PpcHanGateway, guess_source_address
+from gateway import DEFAULT_BASE_URL, GatewayError, PpcHanGateway
 
 
 def main() -> int:
@@ -28,9 +28,7 @@ def main() -> int:
     args = parser.parse_args()
     password = args.password or getpass.getpass("HAN-Passwort: ")
 
-    bind = guess_source_address(args.url)
     print(f"Gateway: {args.url}")
-    print(f"Lokale Bind-IP: {bind or '(auto/keine)'}")
 
     try:
         with PpcHanGateway(
